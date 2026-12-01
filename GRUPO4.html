@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroIA Quiz — Grupos de Vuelo</title>
+  <style>
+    :root {
+      --navy-dark: #0b1f3a;
+      --navy-mid: #15345c;
+      --navy-card: #1b4172;
+      --blue-accent: #2f74c0;
+      --pastel-sky: #dbeeff;
+      --pastel-ice: #edf6ff;
+      --pastel-mint: #d8f3dc;
+      --pastel-amber: #fff3cd;
+      --pastel-coral: #ffd6d6;
+      --text-dark: #0f294a;
+      --text-muted: #4b698a;
+      --gold: #f5b700;
+      --border-soft: #b8daf8;
+      --shadow: 0 12px 30px rgba(11, 31, 58, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(160deg, var(--pastel-ice) 0%, var(--pastel-sky) 55%, #c5e2ff 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Nubes decorativas de fondo */
+    .cloud {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 50px;
+      z-index: 0;
+      pointer-events: none;
+      filter: blur(1px);
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 50%;
+    }
+    .c1 { width: 160px; height: 48px; top: 90px; left: 4%; animation: drift 38s linear infinite; }
+    .c1::before { width: 70px; height: 70px; top: -35px; left: 22px; }
+    .c1::after { width: 55px; height: 55px; top: -25px; left: 78px; }
+
+    .c2 { width: 210px; height: 56px; bottom: 110px; right: 5%; animation: drift 46s linear infinite reverse; }
+    .c2::before { width: 85px; height: 85px; top: -42px; left: 32px; }
+    .c2::after { width: 65px; height: 65px; top: -30px; left: 105px; }
+
+    @keyframes drift {
+      0% { transform: translateX(-20px); }
+      50% { transform: translateX(35px); }
+      100% { transform: translateX(-20px); }
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 20px 18px 50px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Cabecera estilo cabina */
+    header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-mid) 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 22px 26px;
+      box-shadow: var(--shadow);
+      border: 2px solid #2b588f;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .radar-badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1e4d87 0%, #09192f 100%);
+      border: 2px solid #7cc0ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 0 15px rgba(124, 192, 255, 0.45);
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+    }
+
+    .brand p {
+      font-size: 0.88rem;
+      color: #b7dcff;
+      margin-top: 3px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #e6f3ff;
+      border: 1px solid rgba(184, 218, 248, 0.35);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.9rem;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .tab-btn.active {
+      background: var(--pastel-sky);
+      color: var(--navy-dark);
+      border-color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Panel de Grupos */
+    .crew-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .crew-board {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 500px) {
+      .crew-board {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .crew-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 16px 14px;
+      text-align: center;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(11, 31, 58, 0.06);
+    }
+
+    .crew-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .crew-card.active-turn {
+      background: linear-gradient(180deg, var(--navy-mid) 0%, var(--navy-dark) 100%);
+      color: #ffffff;
+      border-color: var(--gold);
+      box-shadow: 0 10px 24px rgba(11, 31, 58, 0.25);
+      transform: translateY(-4px);
+    }
+
+    .turn-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: var(--pastel-sky);
+      color: var(--navy-dark);
+      margin-bottom: 8px;
+    }
+
+    .crew-card.active-turn .turn-pill {
+      background: var(--gold);
+      color: var(--navy-dark);
+    }
+
+    .crew-avatar {
+      font-size: 1.75rem;
+      margin-bottom: 6px;
+    }
+
+    .crew-name {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.4px;
+      margin-bottom: 4px;
+    }
+
+    .crew-role {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .crew-card.active-turn .crew-role {
+      color: #b7dcff;
+    }
+
+    .crew-score {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--blue-accent);
+    }
+
+    .crew-card.active-turn .crew-score {
+      color: #7cc0ff;
+    }
+
+    /* Ruta de vuelo / Progreso */
+    .flight-tracker {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 16px 22px;
+      border: 1.5px solid var(--border-soft);
+      margin-bottom: 20px;
+      box-shadow: 0 6px 18px rgba(11, 31, 58, 0.06);
+    }
+
+    .tracker-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy-mid);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .runway {
+      position: relative;
+      height: 14px;
+      background: var(--pastel-sky);
+      border-radius: 999px;
+      overflow: visible;
+      border: 1px solid #9ecaf5;
+    }
+
+    .runway-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4ea3f1 0%, var(--navy-mid) 100%);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .plane-icon {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      transform: translate(-50%, -50%);
+      font-size: 1.5rem;
+      transition: left 0.5s ease;
+      filter: drop-shadow(0 3px 5px rgba(11, 31, 58, 0.3));
+    }
+
+    /* Tarjeta Principal del Quiz */
+    .quiz-card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 28px;
+      border: 2px solid var(--border-soft);
+      box-shadow: var(--shadow);
+    }
+
+    .q-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px dashed var(--border-soft);
+    }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .badge-level {
+      background: var(--pastel-sky);
+      color: var(--navy-dark);
+    }
+
+    .badge-pts {
+      background: var(--navy-dark);
+      color: #ffffff;
+    }
+
+    .badge-tie {
+      background: var(--gold);
+      color: var(--navy-dark);
+    }
+
+    /* Comodines */
+    .lifelines-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--pastel-ice);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      margin-bottom: 20px;
+    }
+
+    .lifelines-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--navy-mid);
+      margin-right: 4px;
+    }
+
+    .lifeline-btn {
+      background: #ffffff;
+      color: var(--navy-dark);
+      border: 1.5px solid var(--blue-accent);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lifeline-btn:hover:not(:disabled) {
+      background: var(--navy-mid);
+      color: #ffffff;
+    }
+
+    .lifeline-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .helper-box {
+      background: var(--pastel-amber);
+      border-left: 5px solid var(--gold);
+      color: #4f3b00;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .question-text {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--navy-dark);
+      line-height: 1.45;
+      margin-bottom: 22px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-btn {
+      background: var(--pastel-ice);
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 15px 18px;
+      text-align: left;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--navy-dark);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--pastel-sky);
+      border-color: var(--blue-accent);
+      transform: translateY(-2px);
+    }
+
+    .option-letter {
+      background: var(--navy-mid);
+      color: #ffffff;
+      min-width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .option-btn.correct {
+      background: var(--pastel-mint);
+      border-color: #2d8a4e;
+      color: #134625;
+    }
+
+    .option-btn.correct .option-letter {
+      background: #2d8a4e;
+    }
+
+    .option-btn.wrong {
+      background: var(--pastel-coral);
+      border-color: #c93b3b;
+      color: #5e1414;
+    }
+
+    .option-btn.wrong .option-letter {
+      background: #c93b3b;
+    }
+
+    .option-btn.eliminated {
+      opacity: 0.32;
+      pointer-events: none;
+    }
+
+    .explanation-box {
+      display: none;
+      background: var(--pastel-sky);
+      border: 1.5px solid #88bef2;
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+
+    .explanation-box h4 {
+      color: var(--navy-dark);
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .explanation-box p {
+      color: #16375e;
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    .controls-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, var(--navy-mid) 0%, var(--navy-dark) 100%);
+      color: #ffffff;
+      border: none;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(11, 31, 58, 0.22);
+      transition: transform 0.2s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .secondary-btn {
+      background: var(--pastel-sky);
+      color: var(--navy-dark);
+      border: 1.5px solid var(--blue-accent);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Vista Tabla para Clase */
+    .table-section {
+      display: none;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 26px;
+      border: 2px solid var(--border-soft);
+      box-shadow: var(--shadow);
+    }
+
+    .table-header-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .classroom-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+
+    .classroom-table th {
+      background: var(--navy-dark);
+      color: #ffffff;
+      text-align: left;
+      padding: 13px 14px;
+      border: 1px solid #2b588f;
+    }
+
+    .classroom-table td {
+      padding: 12px 14px;
+      border: 1px solid var(--border-soft);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    .classroom-table tr:nth-child(even) td {
+      background: var(--pastel-ice);
+    }
+
+    .ans-pill {
+      display: inline-block;
+      background: var(--pastel-mint);
+      color: #134625;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #74c69d;
+    }
+
+    /* Pantalla Final / Podio */
+    .podium-box {
+      display: none;
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    .podium-list {
+      max-width: 620px;
+      margin: 22px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .podium-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--pastel-ice);
+      border: 1.5px solid var(--border-soft);
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-weight: 800;
+    }
+
+    .podium-row.rank-1 {
+      background: linear-gradient(90deg, var(--navy-dark), var(--navy-mid));
+      color: #ffffff;
+      border-color: var(--gold);
+      font-size: 1.08rem;
+    }
+
+    .timer-pill {
+      background: #ffe3e3;
+      color: #9e1c1c;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      display: none;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      header, .crew-board, .flight-tracker, .no-print, .cloud { display: none !important; }
+      .table-section { display: block !important; box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+
+  <div class="container">
+    <!-- CABECERA AERONÁUTICA -->
+    <header>
+      <div class="brand">
+        <div class="radar-badge">✈️</div>
+        <div>
+          <h1>AeroIA Quiz: Desafío de Grupos</h1>
+          <p>Gamificación Educativa · IA en la Aviación (OACI · EASA · FAA · IATA)</p>
+        </div>
+      </div>
+      <div class="nav-tabs">
+        <button class="tab-btn active" id="btnTabGame" onclick="switchView('game')">🎮 Cabina de Juego</button>
+        <button class="tab-btn" id="btnTabTable" onclick="switchView('table')">📋 Tabla Lista para Clase</button>
+      </div>
+    </header>
+
+    <!-- MARCADOR DE GRUPOS -->
+    <section class="crew-board" id="crewBoard"></section>
+
+    <!-- BARRA DE PROGRESO DE VUELO -->
+    <section class="flight-tracker" id="flightTracker">
+      <div class="tracker-top">
+        <span id="trackerStageText">🛫 Despegue — Nivel 1 de 5</span>
+        <span id="activeTurnBanner">Turno actual: GRUPO 1</span>
+        <span id="altitudeText">Altitud: 8,000 ft</span>
+      </div>
+      <div class="runway">
+        <div class="runway-fill" id="runwayFill"></div>
+        <div class="plane-icon" id="planeIcon">✈️</div>
+      </div>
+    </section>
+
+    <!-- ÁREA PRINCIPAL DEL QUIZ INTERACTIVO -->
+    <main class="quiz-card" id="gameView">
+      <div id="questionArea">
+        <div class="q-meta">
+          <div>
+            <span class="badge badge-level" id="qLevelBadge">Nivel 1 · Muy Fácil</span>
+            <span class="badge badge-pts" id="qPointsBadge">+100 pts</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="timer-pill" id="tieTimer">⏱️ Desempate: 30s</span>
+            <span style="font-size:0.84rem; font-weight:700; color:var(--text-muted);" id="qCounter">Pregunta 1 / 5</span>
+          </div>
+        </div>
+
+        <!-- COMODINES -->
+        <div class="lifelines-bar">
+          <span class="lifelines-title">🧰 Comodines de cabina:</span>
+          <button class="lifeline-btn" id="life5050" onclick="use5050()">📡 Radar 50/50</button>
+          <button class="lifeline-btn" id="lifeTower" onclick="useTower()">🗼 Torre de Control (Pista)</button>
+          <button class="lifeline-btn" id="lifeCopilot" onclick="useCopilot()">🤖 Copiloto IA</button>
+        </div>
+
+        <div class="helper-box" id="helperBox"></div>
+
+        <h2 class="question-text" id="questionText">Cargando pregunta...</h2>
+
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <div class="explanation-box" id="explanationBox">
+          <h4 id="feedbackTitle"></h4>
+          <p id="explanationText"></p>
+        </div>
+
+        <div class="controls-footer">
+          <button class="secondary-btn" onclick="rotateCrewManual()">🔄 Cambiar Grupo</button>
+          <button class="primary-btn" id="nextBtn" style="display:none;" onclick="nextStep()">Siguiente Tramo de Vuelo ➔</button>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE PODIO FINAL -->
+      <div class="podium-box" id="podiumBox">
+        <div style="font-size:3rem;">🏆✈️</div>
+        <h2 style="font-size:1.75rem; color:var(--navy-dark); margin:8px 0;">¡Aterrizaje Completado!</h2>
+        <p style="color:var(--text-muted); font-weight:600;">Clasificación oficial del vuelo educativo sobre Inteligencia Artificial en la Aviación</p>
+        <div class="podium-list" id="podiumList"></div>
+        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:20px;">
+          <button class="secondary-btn" onclick="startTieBreaker()">⚡ Jugar Ronda Extra de Desempate</button>
+          <button class="primary-btn" onclick="resetGame()">🔄 Reiniciar Vuelo Completo</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- VISTA DE TABLA LISTA PARA CLASE -->
+    <section class="table-section" id="tableView">
+      <div class="table-header-actions">
+        <div>
+          <h2 style="color:var(--navy-dark); font-size:1.35rem;">📋 Guía y Tabla de Preguntas Lista para Clase</h2>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Participantes: GRUPO 1 · GRUPO 2 · GRUPO 3 · GRUPO PROFESORA</p>
+        </div>
+        <button class="primary-btn no-print" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+      </div>
+
+      <table class="classroom-table">
+        <thead>
+          <tr>
+            <th style="width:13%;">Nivel / Puntos</th>
+            <th style="width:15%;">Grupo Asignado</th>
+            <th style="width:23%;">Pregunta</th>
+            <th style="width:23%;">Opciones de Respuesta</th>
+            <th style="width:11%;">Correcta</th>
+            <th style="width:15%;">Explicación Breve</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+
+      <div style="margin-top:20px; background:var(--pastel-ice); padding:16px; border-radius:14px; border:1px solid var(--border-soft); font-size:0.9rem;">
+        <strong>Reglas de Gamificación en Aula:</strong>
+        <ul style="margin:8px 0 0 20px; line-height:1.6;">
+          <li><strong>Sistema de Puntuación:</strong> Nivel 1 (100 pts), Nivel 2 (200 pts), Nivel 3 (300 pts), Nivel 4 (400 pts), Nivel 5 (500 pts) y Ronda Final de Desempate (1,000 pts).</li>
+          <li><strong>Tres Comodines:</strong> <em>Radar 50/50</em> (elimina 2 opciones incorrectas), <em>Torre de Control</em> (entrega una pista clave del documento) y <em>Copiloto IA</em> (muestra probabilidades de acierto).</li>
+          <li><strong>Ronda Final de Desempate:</strong> Pregunta de alta complejidad con cronómetro de 30 segundos para definir el primer lugar en caso de igualdad.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CREW_MEMBERS = [
+      { id: 0, name: "GRUPO 1", role: "Escuadrón de Vuelo 01", avatar: "✈️", score: 0 },
+      { id: 1, name: "GRUPO 2", role: "Escuadrón de Vuelo 02", avatar: "🛫", score: 0 },
+      { id: 2, name: "GRUPO 3", role: "Escuadrón de Vuelo 03", avatar: "🛰️", score: 0 },
+      { id: 3, name: "GRUPO PROFESORA", role: "Dirección de Cabina", avatar: "👩‍🏫", score: 0 }
+    ];
+
+    const QUESTIONS = [
+      {
+        level: "Nivel 1 · Muy Fácil",
+        points: 100,
+        altitude: "8,000 ft",
+        isTieBreaker: false,
+        question: "¿Cuál es la finalidad principal de la Inteligencia Artificial (IA) en la aviación según organismos como la OACI, EASA y FAA?",
+        options: [
+          "Sustituir por completo a los pilotos y controladores aéreos",
+          "Mejorar la toma de decisiones, la seguridad operacional, la eficiencia y la experiencia del pasajero con supervisión humana",
+          "Eliminar las normativas de protección de datos en los aeropuertos",
+          "Reducir el mantenimiento técnico de las aeronaves a cero"
+        ],
+        correct: 1,
+        hint: "Pista de Torre: El documento destaca un enfoque centrado en las personas donde la IA apoya, pero no reemplaza al personal.",
+        explanation: "La IA en aviación no busca sustituir al personal aeronáutico, sino potenciar la seguridad operacional, la eficiencia y la toma de decisiones bajo supervisión humana."
+      },
+      {
+        level: "Nivel 2 · Fácil",
+        points: 200,
+        altitude: "15,000 ft",
+        isTieBreaker: false,
+        question: "¿Qué aplicación de la IA analiza datos de sensores y motores para anticipar fallas antes de que ocurra una avería?",
+        options: [
+          "Personalización del entretenimiento a bordo",
+          "Asistente virtual de reservas",
+          "Mantenimiento predictivo",
+          "Gestión automática de reclamaciones"
+        ],
+        correct: 2,
+        hint: "Pista de Torre: Permite revisar componentes como una bomba hidráulica antes de que el avión salga a volar.",
+        explanation: "El mantenimiento predictivo procesa datos de sensores y sistemas de la aeronave para detectar posibles fallas con antelación y programar revisiones preventivas."
+      },
+      {
+        level: "Nivel 3 · Intermedio",
+        points: 300,
+        altitude: "24,000 ft",
+        isTieBreaker: false,
+        question: "En el servicio al cliente de una aerolínea, ¿qué casos deben derivarse obligatoriamente a un agente humano capacitado?",
+        options: [
+          "Consultas básicas sobre horarios de salida y puerta de embarque",
+          "Recordatorios sobre dimensiones del equipaje de mano",
+          "Indemnizaciones, discapacidades, emergencias o decisiones que afecten derechos del pasajero",
+          "Recomendaciones de asientos según historial de vuelo"
+        ],
+        correct: 2,
+        hint: "Pista de Torre: Los chatbots atienden consultas frecuentes 24/7, pero los casos críticos requieren responsabilidad humana.",
+        explanation: "Aunque los chatbots resuelven dudas frecuentes y avisos de retrasos, las emergencias, discapacidades, indemnizaciones y quejas graves requieren intervención humana."
+      },
+      {
+        level: "Nivel 4 · Avanzado",
+        points: 400,
+        altitude: "31,000 ft",
+        isTieBreaker: false,
+        question: "Según la OACI, ¿qué principios deben guiar la personalización de servicios y el uso de datos del pasajero?",
+        options: [
+          "Recopilación masiva sin aviso para crear perfiles comerciales",
+          "Consentimiento informado, finalidad clara, minimización de datos y supervisión humana",
+          "Decisiones automatizadas irrevocables sin posibilidad de revisión",
+          "Almacenamiento indefinido de información sensible sin cifrado"
+        ],
+        correct: 1,
+        hint: "Pista de Torre: Proteger la privacidad evita riesgos de discriminación y decisiones automáticas injustas.",
+        explanation: "La personalización debe basarse en consentimiento informado, finalidad legítima, minimización de datos y control humano para salvaguardar la privacidad del pasajero."
+      },
+      {
+        level: "Nivel 5 · Experto",
+        points: 500,
+        altitude: "38,000 ft",
+        isTieBreaker: false,
+        question: "Si un sistema de IA detecta una posible falla en una bomba hidráulica antes del despegue, ¿quién tiene la autoridad final para liberar la aeronave?",
+        options: [
+          "El algoritmo de mantenimiento predictivo de forma automática",
+          "El chatbot de operaciones del aeropuerto",
+          "El personal técnico autorizado, manteniendo la responsabilidad humana",
+          "La aplicación móvil de reservas de la aerolínea"
+        ],
+        correct: 2,
+        hint: "Pista de Torre: En sistemas críticos de vuelo, la IA debe ser certificable y explicable, pero nunca reemplaza la autoridad profesional.",
+        explanation: "La IA alerta sobre anomalías para evitar cancelaciones o incidentes, pero la decisión final de liberar la aeronave pertenece siempre al personal técnico autorizado."
+      },
+      {
+        level: "⚡ RONDA FINAL DE DESEMPATE",
+        points: 1000,
+        altitude: "41,000 ft (Crucero Máximo)",
+        isTieBreaker: true,
+        question: "¿Qué conjunto de requisitos exige la gobernanza ética y regulatoria (FAA / EASA / OACI) para integrar IA en operaciones críticas de vuelo?",
+        options: [
+          "Modelos caja negra sin trazabilidad para acelerar la automatización total",
+          "Verificabilidad, explicabilidad, certificación, trazabilidad de datos, ciberseguridad y conservación del juicio humano",
+          "Sustitución progresiva de la certificación aeronáutica por pruebas comerciales",
+          "Uso exclusivo de datos históricos sin actualización ni revisión continua"
+        ],
+        correct: 1,
+        hint: "Pista de Torre: Reúne los principios éticos y la hoja de ruta de seguridad de la FAA y EASA.",
+        explanation: "El éxito y la seguridad de la IA en aviación dependen de sistemas verificables, explicables y certificados, respaldados por datos confiables, ciberseguridad y juicio humano."
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let activeCrewIndex = 0;
+    let answeredCurrent = false;
+    let lifelines = { fifty: true, tower: true, copilot: true };
+    let timerInterval = null;
+    let timeLeft = 30;
+
+    function init() {
+      renderCrewBoard();
+      renderClassroomTable();
+      loadQuestion();
+    }
+
+    function renderCrewBoard() {
+      const board = document.getElementById("crewBoard");
+      board.innerHTML = CREW_MEMBERS.map((member, idx) => `
+        <div class="crew-card ${idx === activeCrewIndex ? 'active-turn' : ''}" onclick="selectCrew(${idx})" title="Clic para asignar el turno a ${member.name}">
+          <span class="turn-pill">${idx === activeCrewIndex ? '🎙️ EN TURNO' : 'EQUIPO ' + (idx + 1)}</span>
+          <div class="crew-avatar">${member.avatar}</div>
+          <div class="crew-name">${member.name}</div>
+          <div class="crew-role">${member.role}</div>
+          <div class="crew-score">${member.score} pts</div>
+        </div>
+      `).join("");
+
+      document.getElementById("activeTurnBanner").textContent = `Turno actual: ${CREW_MEMBERS[activeCrewIndex].name}`;
+    }
+
+    function selectCrew(index) {
+      activeCrewIndex = index;
+      renderCrewBoard();
+    }
+
+    function rotateCrewManual() {
+      activeCrewIndex = (activeCrewIndex + 1) % CREW_MEMBERS.length;
+      renderCrewBoard();
+    }
+
+    function loadQuestion() {
+      clearInterval(timerInterval);
+      answeredCurrent = false;
+      const q = QUESTIONS[currentQuestionIndex];
+
+      document.getElementById("questionArea").style.display = "block";
+      document.getElementById("podiumBox").style.display = "none";
+      document.getElementById("explanationBox").style.display = "none";
+      document.getElementById("nextBtn").style.display = "none";
+      document.getElementById("helperBox").style.display = "none";
+
+      const levelBadge = document.getElementById("qLevelBadge");
+      levelBadge.textContent = q.level;
+      levelBadge.className = q.isTieBreaker ? "badge badge-tie" : "badge badge-level";
+
+      document.getElementById("qPointsBadge").textContent = `+${q.points} pts`;
+      document.getElementById("qCounter").textContent = q.isTieBreaker
+        ? "Desempate Final"
+        : `Pregunta ${currentQuestionIndex + 1} / 5`;
+
+      document.getElementById("questionText").textContent = q.question;
+      document.getElementById("altitudeText").textContent = `Altitud: ${q.altitude}`;
+
+      const progressPct = Math.min(100, (currentQuestionIndex / (QUESTIONS.length - 1)) * 100);
+      document.getElementById("runwayFill").style.width = `${progressPct}%`;
+      document.getElementById("planeIcon").style.left = `${progressPct}%`;
+      document.getElementById("trackerStageText").textContent = q.isTieBreaker
+        ? "⚡ Misión Especial — Ronda Final de Desempate"
+        : `🛫 Tramo ${currentQuestionIndex + 1} de 5 — En vuelo`;
+
+      const letters = ["A", "B", "C", "D"];
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = q.options.map((opt, idx) => `
+        <button class="option-btn" id="opt-${idx}" onclick="checkAnswer(${idx})">
+          <span class="option-letter">${letters[idx]}</span>
+          <span>${opt}</span>
+        </button>
+      `).join("");
+
+      const timerPill = document.getElementById("tieTimer");
+      if (q.isTieBreaker) {
+        timeLeft = 30;
+        timerPill.style.display = "inline-block";
+        timerPill.textContent = `⏱️ Desempate: ${timeLeft}s`;
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          timerPill.textContent = `⏱️ Desempate: ${timeLeft}s`;
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            if (!answeredCurrent) revealTimeout();
+          }
+        }, 1000);
+      } else {
+        timerPill.style.display = "none";
+      }
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answeredCurrent) return;
+      answeredCurrent = true;
+      clearInterval(timerInterval);
+
+      const q = QUESTIONS[currentQuestionIndex];
+      const isCorrect = selectedIndex === q.correct;
+
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-${idx}`);
+        btn.disabled = true;
+        if (idx === q.correct) btn.classList.add("correct");
+        if (idx === selectedIndex && !isCorrect) btn.classList.add("wrong");
+      });
+
+      const currentPlayer = CREW_MEMBERS[activeCrewIndex];
+      const feedbackTitle = document.getElementById("feedbackTitle");
+
+      if (isCorrect) {
+        currentPlayer.score += q.points;
+        feedbackTitle.textContent = `✅ ¡Excelente maniobra, ${currentPlayer.name}! (+${q.points} pts)`;
+      } else {
+        feedbackTitle.textContent = `⚠️ Turbulencia en cabina, ${currentPlayer.name}. La respuesta correcta era la opción ${["A", "B", "C", "D"][q.correct]}.`;
+      }
+
+      document.getElementById("explanationText").textContent = q.explanation;
+      document.getElementById("explanationBox").style.display = "block";
+      document.getElementById("nextBtn").style.display = "inline-block";
+      document.getElementById("nextBtn").textContent =
+        currentQuestionIndex === 4
+          ? "Ir a Ronda Final de Desempate ⚡"
+          : currentQuestionIndex === 5
+            ? "Ver Podio Final 🏆"
+            : "Siguiente Tramo de Vuelo ➔";
+
+      renderCrewBoard();
+    }
+
+    function revealTimeout() {
+      answeredCurrent = true;
+      const q = QUESTIONS[currentQuestionIndex];
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-${idx}`);
+        btn.disabled = true;
+        if (idx === q.correct) btn.classList.add("correct");
+      });
+      document.getElementById("feedbackTitle").textContent = "⏱️ ¡Tiempo agotado en la ronda de desempate!";
+      document.getElementById("explanationText").textContent = q.explanation;
+      document.getElementById("explanationBox").style.display = "block";
+      document.getElementById("nextBtn").style.display = "inline-block";
+      document.getElementById("nextBtn").textContent = "Ver Podio Final 🏆";
+    }
+
+    function nextStep() {
+      if (currentQuestionIndex < QUESTIONS.length - 1) {
+        currentQuestionIndex++;
+        activeCrewIndex = currentQuestionIndex % CREW_MEMBERS.length;
+        renderCrewBoard();
+        loadQuestion();
+      } else {
+        showPodium();
+      }
+    }
+
+    function use5050() {
+      if (!lifelines.fifty || answeredCurrent) return;
+      lifelines.fifty = false;
+      document.getElementById("life5050").disabled = true;
+
+      const q = QUESTIONS[currentQuestionIndex];
+      const wrongIndices = [0, 1, 2, 3].filter(i => i !== q.correct);
+      wrongIndices.sort(() => Math.random() - 0.5);
+      wrongIndices.slice(0, 2).forEach(idx => {
+        const btn = document.getElementById(`opt-${idx}`);
+        btn.classList.add("eliminated");
+        btn.disabled = true;
+      });
+
+      showHelper("📡 <strong>Radar 50/50 activado:</strong> Se han despejado dos rutas incorrectas del radar.");
+    }
+
+    function useTower() {
+      if (!lifelines.tower || answeredCurrent) return;
+      lifelines.tower = false;
+      document.getElementById("lifeTower").disabled = true;
+
+      const q = QUESTIONS[currentQuestionIndex];
+      showHelper(`🗼 <strong>Mensaje de Torre de Control:</strong> ${q.hint}`);
+    }
+
+    function useCopilot() {
+      if (!lifelines.copilot || answeredCurrent) return;
+      lifelines.copilot = false;
+      document.getElementById("lifeCopilot").disabled = true;
+
+      const q = QUESTIONS[currentQuestionIndex];
+      const letters = ["A", "B", "C", "D"];
+      const probs = [9, 11, 12, 8];
+      probs[q.correct] = 72;
+
+      const summary = letters.map((l, i) => `<strong>${l}:</strong> ${probs[i]}%`).join(" · ");
+      showHelper(`🤖 <strong>Análisis del Copiloto IA:</strong> Probabilidad de acierto estimada → ${summary}`);
+    }
+
+    function showHelper(html) {
+      const box = document.getElementById("helperBox");
+      box.innerHTML = html;
+      box.style.display = "block";
+    }
+
+    function showPodium() {
+      clearInterval(timerInterval);
+      document.getElementById("questionArea").style.display = "none";
+      document.getElementById("podiumBox").style.display = "block";
+      document.getElementById("runwayFill").style.width = "100%";
+      document.getElementById("planeIcon").style.left = "100%";
+      document.getElementById("trackerStageText").textContent = "🛬 Aterrizaje Exitoso — Misión Finalizada";
+
+      const sorted = [...CREW_MEMBERS].sort((a, b) => b.score - a.score);
+      const medals = ["🥇", "🥈", "🥉", "🎖️"];
+
+      document.getElementById("podiumList").innerHTML = sorted.map((m, idx) => `
+        <div class="podium-row ${idx === 0 ? 'rank-1' : ''}">
+          <span>${medals[idx]} #${idx + 1} · ${m.avatar} ${m.name}</span>
+          <span>${m.score} pts</span>
+        </div>
+      `).join("");
+    }
+
+    function startTieBreaker() {
+      currentQuestionIndex = 5;
+      loadQuestion();
+    }
+
+    function resetGame() {
+      CREW_MEMBERS.forEach(m => m.score = 0);
+      currentQuestionIndex = 0;
+      activeCrewIndex = 0;
+      lifelines = { fifty: true, tower: true, copilot: true };
+      document.getElementById("life5050").disabled = false;
+      document.getElementById("lifeTower").disabled = false;
+      document.getElementById("lifeCopilot").disabled = false;
+      renderCrewBoard();
+      loadQuestion();
+    }
+
+    function switchView(view) {
+      const isGame = view === "game";
+      document.getElementById("gameView").style.display = isGame ? "block" : "none";
+      document.getElementById("crewBoard").style.display = isGame ? "grid" : "none";
+      document.getElementById("flightTracker").style.display = isGame ? "block" : "none";
+      document.getElementById("tableView").style.display = isGame ? "none" : "block";
+
+      document.getElementById("btnTabGame").classList.toggle("active", isGame);
+      document.getElementById("btnTabTable").classList.toggle("active", !isGame);
+    }
+
+    function renderClassroomTable() {
+      const letters = ["A", "B", "C", "D"];
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = QUESTIONS.map((q, idx) => {
+        const assignedCrew = idx < 4 ? CREW_MEMBERS[idx].name : idx === 4 ? "GRUPO 1 / Rotativo" : "Todos (Desempate)";
+        const optsHtml = q.options.map((o, i) => `<div><strong>${letters[i]})</strong> ${o}</div>`).join("");
+        return `
+          <tr>
+            <td><strong>${q.level}</strong><br><span style="color:#2f74c0; font-weight:700;">${q.points} pts</span></td>
+            <td><strong>${assignedCrew}</strong></td>
+            <td>${q.question}</td>
+            <td>${optsHtml}</td>
+            <td><span class="ans-pill">Opción ${letters[q.correct]}</span></td>
+            <td>${q.explanation}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    init();
+  </script>
+</body>
+</html>
